@@ -1,5 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
+from app.schemas.auth import RegisterRequest
+from app.services.auth_service import AuthService
 
 from app.core.config import Settings, get_settings
 from app.db.session import (
@@ -63,3 +65,59 @@ def client(
 
     finally:
         application.dependency_overrides.clear()
+
+
+@pytest.fixture
+def admin_headers(client, test_session_factory):
+    data = RegisterRequest(
+        name="Test Administrator",
+        email="admin@example.com",
+        password="SecureAdmin123",
+    )
+
+    with test_session_factory() as session:
+        AuthService(session).create_admin(data)
+
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "email": data.email,
+            "password": data.password,
+        },
+    )
+
+    assert response.status_code == 200
+
+    token = response.json()["access_token"]
+
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def customer_headers(client):
+    payload = {
+        "name": "Test Customer",
+        "email": "customer@example.com",
+        "password": "SecurePass123",
+    }
+
+    response = client.post(
+        "/api/auth/register",
+        json=payload,
+    )
+
+    assert response.status_code == 201
+
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "email": payload["email"],
+            "password": payload["password"],
+        },
+    )
+
+    assert response.status_code == 200
+
+    token = response.json()["access_token"]
+
+    return {"Authorization": f"Bearer {token}"}
