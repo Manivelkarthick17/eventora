@@ -14,10 +14,38 @@ class EventNotFoundError(Exception):
     pass
 
 
+class InventoryLimitError(Exception):
+    pass
+
+
 class EventService:
     def __init__(self, db: Session):
         self.db = db
         self.repository = EventRepository(db)
+
+    def add_seats(
+        self,
+        event_id: int,
+        seats: int,
+    ) -> Event:
+        try:
+            event = self.repository.add_seats(
+                event_id,
+                seats,
+            )
+
+            if event is None:
+                self.get_event(event_id)
+
+                raise InventoryLimitError("Seat inventory limit exceeded")
+
+            self.db.commit()
+
+        except Exception:
+            self.db.rollback()
+            raise
+
+        return event
 
     def create_event(self, data: EventCreate) -> Event:
         existing_event = self.repository.get_by_code(data.event_code)

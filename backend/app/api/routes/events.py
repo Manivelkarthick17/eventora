@@ -14,6 +14,7 @@ from app.api.dependencies import (
     DatabaseSession,
 )
 from app.schemas.event import (
+    AddSeatsRequest,
     EventCreate,
     EventResponse,
     EventSearchFilters,
@@ -22,6 +23,7 @@ from app.services.event_service import (
     DuplicateEventCodeError,
     EventNotFoundError,
     EventService,
+    InventoryLimitError,
 )
 
 router = APIRouter(
@@ -127,3 +129,35 @@ def delete_event(
         ) from exc
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{event_id}/add-seats",
+    response_model=EventResponse,
+    status_code=status.HTTP_200_OK,
+)
+def add_seats(
+    event_id: int,
+    data: AddSeatsRequest,
+    db: DatabaseSession,
+    admin: AdminUser,
+):
+    service = EventService(db)
+
+    try:
+        return service.add_seats(
+            event_id,
+            data.seats,
+        )
+
+    except EventNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+    except InventoryLimitError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc

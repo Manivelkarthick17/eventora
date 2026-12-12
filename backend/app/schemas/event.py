@@ -154,3 +154,11 @@ class EventSearchFilters(BaseModel):
             raise ValueError("Start date cannot exceed end date")
 
         return self
+
+
+class AddSeatsRequest(BaseModel):
+    seats: int = Field(
+        gt=0,
+        strict=True,
+        le=2**63 - 1,
+    )

@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, time
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.event import Event
@@ -101,3 +101,21 @@ class EventRepository:
         )
 
         return list(self.db.scalars(statement).all())
+
+    def add_seats(
+        self,
+        event_id: int,
+        seats: int,
+    ) -> Event | None:
+        statement = (
+            update(Event)
+            .where(
+                Event.id == event_id,
+                Event.is_deleted.is_(False),
+                Event.available_seats <= 2**63 - 1 - seats,
+            )
+            .values(available_seats=Event.available_seats + seats)
+            .returning(Event)
+        )
+
+        return self.db.scalars(statement).one_or_none()
