@@ -1,0 +1,44 @@
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.security import hash_password
+from app.models.user import User
+from app.repositories.user_repository import UserRepository
+from app.schemas.auth import RegisterRequest
+
+
+class DuplicateEmailError(Exception):
+    pass
+
+
+class AuthService:
+    def __init__(self, db: Session):
+        self.db = db
+        self.repository = UserRepository(db)
+
+    def register(self, data: RegisterRequest) -> User:
+        existing_user = self.repository.get_by_email(data.email)
+
+        if existing_user is not None:
+            raise DuplicateEmailError("Email is already registered")
+
+        user = User(
+            name=data.name,
+            email=data.email,
+            password_hash=hash_password(data.password),
+            role="customer",
+        )
+
+        try:
+            self.repository.create(user)
+            self.db.commit()
+
+        except IntegrityError as exc:
+            self.db.rollback()
+
+            if self.repository.get_by_email(data.email):
+                raise DuplicateEmailError("Email is already registered") from exc
+
+            raise
+
+        return user
