@@ -28,27 +28,39 @@ def test_settings_load_valid_configuration():
     ["", "short-key", "replace-with-generated-secret"],
 )
 def test_settings_reject_weak_secret(secret):
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError) as exc:
         Settings(
             _env_file=None,
             jwt_secret_key=secret,
         )
 
+    error = exc.value.errors()[0]
+    assert error["loc"] == ("jwt_secret_key",)
+    assert error["type"] == "value_error"
+
 
 @pytest.mark.parametrize("minutes", [0, -10])
 def test_settings_reject_invalid_token_expiry(minutes):
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError) as exc:
         Settings(
             _env_file=None,
             jwt_secret_key=TEST_SECRET,
             access_token_expire_minutes=minutes,
         )
 
+    error = exc.value.errors()[0]
+    assert error["loc"] == ("access_token_expire_minutes",)
+    assert error["type"] == "greater_than"
+
 
 def test_settings_reject_unsupported_jwt_algorithm():
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError) as exc:
         Settings(
             _env_file=None,
             jwt_secret_key=TEST_SECRET,
             jwt_algorithm="none",
         )
+
+    error = exc.value.errors()[0]
+    assert error["loc"] == ("jwt_algorithm",)
+    assert error["type"] == "literal_error"
