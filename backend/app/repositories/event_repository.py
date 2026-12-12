@@ -15,6 +15,26 @@ class EventRepository:
         statement = select(Event).where(Event.event_code == event_code)
         return self.db.scalar(statement)
 
+    def reserve_seats(
+        self,
+        event_id: int,
+        tickets: int,
+        now: datetime,
+    ) -> Event | None:
+        statement = (
+            update(Event)
+            .where(
+                Event.id == event_id,
+                Event.is_deleted.is_(False),
+                Event.event_datetime > now,
+                Event.available_seats >= tickets,
+            )
+            .values(available_seats=(Event.available_seats - tickets))
+            .returning(Event)
+        )
+
+        return self.db.scalars(statement).one_or_none()
+
     def get_by_id(self, event_id: int) -> Event | None:
         statement = select(Event).where(
             Event.id == event_id,

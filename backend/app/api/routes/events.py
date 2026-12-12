@@ -13,11 +13,21 @@ from app.api.dependencies import (
     CurrentUser,
     DatabaseSession,
 )
+from app.schemas.booking import (
+    BookingRequest,
+    BookingResponse,
+)
 from app.schemas.event import (
     AddSeatsRequest,
     EventCreate,
     EventResponse,
     EventSearchFilters,
+)
+from app.services.booking_service import (
+    BookingPriceLimitError,
+    BookingService,
+    EventAlreadyStartedError,
+    InsufficientSeatsError,
 )
 from app.services.event_service import (
     DuplicateEventCodeError,
@@ -157,6 +167,43 @@ def add_seats(
         ) from exc
 
     except InventoryLimitError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/{event_id}/book",
+    response_model=BookingResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def book_tickets(
+    event_id: int,
+    data: BookingRequest,
+    db: DatabaseSession,
+    user: CurrentUser,
+):
+    service = BookingService(db)
+
+    try:
+        return service.book_tickets(
+            event_id=event_id,
+            user_id=user.id,
+            tickets=data.tickets,
+        )
+
+    except EventNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+    except (
+        InsufficientSeatsError,
+        EventAlreadyStartedError,
+        BookingPriceLimitError,
+    ) as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
