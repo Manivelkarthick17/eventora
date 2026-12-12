@@ -1,7 +1,5 @@
 import pytest
 from fastapi.testclient import TestClient
-from app.schemas.auth import RegisterRequest
-from app.services.auth_service import AuthService
 
 from app.core.config import Settings, get_settings
 from app.db.session import (
@@ -10,6 +8,8 @@ from app.db.session import (
     get_db,
 )
 from app.main import create_app
+from app.schemas.auth import RegisterRequest
+from app.services.auth_service import AuthService
 
 
 @pytest.fixture

@@ -1,5 +1,4 @@
 import pytest
-
 from sqlalchemy import select
 
 from app.core.security import verify_password
