@@ -1,3 +1,5 @@
+from typing import Literal
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -21,6 +23,16 @@ class AuthService:
         self.repository = UserRepository(db)
 
     def register(self, data: RegisterRequest) -> User:
+        return self._create_user(data, role="customer")
+
+    def create_admin(self, data: RegisterRequest) -> User:
+        return self._create_user(data, role="admin")
+
+    def _create_user(
+        self,
+        data: RegisterRequest,
+        role: Literal["customer", "admin"],
+    ) -> User:
         existing_user = self.repository.get_by_email(data.email)
 
         if existing_user is not None:
@@ -30,7 +42,7 @@ class AuthService:
             name=data.name,
             email=data.email,
             password_hash=hash_password(data.password),
-            role="customer",
+            role=role,
         )
 
         try:
