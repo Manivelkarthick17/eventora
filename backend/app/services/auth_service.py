@@ -1,13 +1,17 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
-from app.schemas.auth import RegisterRequest
+from app.schemas.auth import LoginRequest, RegisterRequest
 
 
 class DuplicateEmailError(Exception):
+    pass
+
+
+class InvalidCredentialsError(Exception):
     pass
 
 
@@ -40,5 +44,19 @@ class AuthService:
                 raise DuplicateEmailError("Email is already registered") from exc
 
             raise
+
+        return user
+
+    def authenticate(self, data: LoginRequest) -> User:
+        user = self.repository.get_by_email(data.email)
+
+        if user is None:
+            raise InvalidCredentialsError("Invalid email or password")
+
+        if not verify_password(
+            data.password,
+            user.password_hash,
+        ):
+            raise InvalidCredentialsError("Invalid email or password")
 
         return user

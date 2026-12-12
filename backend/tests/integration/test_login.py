@@ -3,8 +3,6 @@ from datetime import UTC, datetime
 import jwt
 import pytest
 
-from app.core.config import get_settings
-
 
 @pytest.fixture
 def registered_user(client):
@@ -118,7 +116,7 @@ def test_login_rejects_invalid_input(client, payload):
     assert response.status_code == 422
 
 
-def test_login_returns_valid_signed_jwt(client, registered_user):
+def test_login_returns_valid_signed_jwt(client, registered_user, test_settings):
     response = client.post(
         "/api/auth/login",
         json={
@@ -130,7 +128,7 @@ def test_login_returns_valid_signed_jwt(client, registered_user):
     assert response.status_code == 200
 
     token = response.json()["access_token"]
-    settings = get_settings()
+    settings = test_settings
 
     claims = jwt.decode(
         token,
