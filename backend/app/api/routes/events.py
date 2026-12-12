@@ -1,19 +1,26 @@
+from typing import Annotated
+
 from fastapi import (
     APIRouter,
     HTTPException,
+    Query,
+    Response,
     status,
 )
 
 from app.api.dependencies import (
     AdminUser,
+    CurrentUser,
     DatabaseSession,
 )
 from app.schemas.event import (
     EventCreate,
     EventResponse,
+    EventSearchFilters,
 )
 from app.services.event_service import (
     DuplicateEventCodeError,
+    EventNotFoundError,
     EventService,
 )
 
@@ -43,3 +50,80 @@ def create_event(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
         ) from exc
+
+
+@router.get(
+    "",
+    response_model=list[EventResponse],
+)
+def list_events(
+    db: DatabaseSession,
+    user: CurrentUser,
+):
+    service = EventService(db)
+    return service.list_events()
+
+
+@router.get(
+    "/search",
+    response_model=list[EventResponse],
+)
+def search_events(
+    filters: Annotated[EventSearchFilters, Query()],
+    db: DatabaseSession,
+    user: CurrentUser,
+):
+    service = EventService(db)
+    return service.search_events(filters)
+
+
+@router.put(
+    "/{event_id}",
+    response_model=EventResponse,
+)
+def update_event(
+    event_id: int,
+    data: EventCreate,
+    db: DatabaseSession,
+    admin: AdminUser,
+):
+    service = EventService(db)
+
+    try:
+        return service.update_event(event_id, data)
+
+    except EventNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+    except DuplicateEventCodeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+
+
+@router.delete(
+    "/{event_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+)
+def delete_event(
+    event_id: int,
+    db: DatabaseSession,
+    admin: AdminUser,
+) -> Response:
+    service = EventService(db)
+
+    try:
+        service.delete_event(event_id)
+
+    except EventNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
