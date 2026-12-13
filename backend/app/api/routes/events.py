@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import (
     APIRouter,
     HTTPException,
+    Path,
     Query,
     Response,
     status,
@@ -94,7 +95,7 @@ def search_events(
     response_model=EventResponse,
 )
 def update_event(
-    event_id: int,
+    event_id: Annotated[int, Path(gt=0, le=2**63 - 1)],
     data: EventCreate,
     db: DatabaseSession,
     admin: AdminUser,
@@ -123,7 +124,7 @@ def update_event(
     response_class=Response,
 )
 def delete_event(
-    event_id: int,
+    event_id: Annotated[int, Path(gt=0, le=2**63 - 1)],
     db: DatabaseSession,
     admin: AdminUser,
 ) -> Response:
@@ -147,7 +148,7 @@ def delete_event(
     status_code=status.HTTP_200_OK,
 )
 def add_seats(
-    event_id: int,
+    event_id: Annotated[int, Path(gt=0, le=2**63 - 1)],
     data: AddSeatsRequest,
     db: DatabaseSession,
     admin: AdminUser,
@@ -179,7 +180,7 @@ def add_seats(
     status_code=status.HTTP_201_CREATED,
 )
 def book_tickets(
-    event_id: int,
+    event_id: Annotated[int, Path(gt=0, le=2**63 - 1)],
     data: BookingRequest,
     db: DatabaseSession,
     user: CurrentUser,
