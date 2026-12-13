@@ -159,3 +159,31 @@ def test_inventory_overflow_is_rejected(
     event = next(event for event in response.json() if event["id"] == event_id)
 
     assert event["available_seats"] == 2**63 - 1
+
+
+@pytest.mark.parametrize(
+    "event_id",
+    [0, -1, 2**63],
+)
+def test_invalid_event_id_for_update(
+    client,
+    admin_headers,
+    event_id,
+):
+    payload = {
+        "event_code": "UPDATE001",
+        "name": "Updated Event",
+        "venue": "Coimbatore",
+        "category": "Technology",
+        "event_datetime": (datetime.now(UTC) + timedelta(days=30)).isoformat(),
+        "ticket_price": 49900,
+        "available_seats": 100,
+    }
+
+    response = client.put(
+        f"/api/events/{event_id}",
+        json=payload,
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 422
