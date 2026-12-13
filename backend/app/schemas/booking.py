@@ -8,6 +8,8 @@ from pydantic import (
     field_validator,
 )
 
+from app.schemas.event import EventResponse
+
 
 class BookingRequest(BaseModel):
     tickets: int = Field(
@@ -40,3 +42,7 @@ class BookingResponse(BaseModel):
             return value.replace(tzinfo=UTC)
 
         return value.astimezone(UTC)
+
+
+class BookingHistoryResponse(BookingResponse):
+    event: EventResponse

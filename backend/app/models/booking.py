@@ -7,9 +7,10 @@ from sqlalchemy import (
     Integer,
     String,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.models.event import Event
 
 
 class Booking(Base):
@@ -61,3 +62,4 @@ class Booking(Base):
         String(20),
         default="confirmed",
     )
+    event: Mapped[Event] = relationship()

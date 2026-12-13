@@ -61,6 +61,23 @@ class EventRepository:
     def list_upcoming(self) -> list[Event]:
         return self.search(EventSearchFilters())
 
+    def restore_seats(
+        self,
+        event_id: int,
+        tickets: int,
+    ) -> Event | None:
+        statement = (
+            update(Event)
+            .where(
+                Event.id == event_id,
+                Event.available_seats <= 2**63 - 1 - tickets,
+            )
+            .values(available_seats=Event.available_seats + tickets)
+            .returning(Event)
+        )
+
+        return self.db.scalars(statement).one_or_none()
+
     def search(
         self,
         filters: EventSearchFilters,
